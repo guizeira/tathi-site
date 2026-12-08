@@ -5,8 +5,8 @@ services:
     container_name: tathi-site
     restart: unless-stopped
     ports:
-      # Host port 80 -> container 8080. Restrict inbound 80 to Cloudflare IPs on the VM firewall.
-      - "80:8080"
+      # Local-only access for debugging; public traffic comes through Traefik.
+      - "127.0.0.1:8080:8080"
     read_only: true
     tmpfs:
       - /tmp
@@ -14,3 +14,17 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    networks:
+      - prod_app_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=prod_app_network"
+      - "traefik.http.routers.tathi.entrypoints=websecure"
+      - "traefik.http.routers.tathi.rule=Host(`tathiana-fonseca.gfonseca.site`)"
+      - "traefik.http.routers.tathi.tls=true"
+      - "traefik.http.routers.tathi.tls.certresolver=le"
+      - "traefik.http.services.tathi.loadbalancer.server.port=8080"
+
+networks:
+  prod_app_network:
+    external: true
